@@ -1203,12 +1203,19 @@ func schemaRequiredSet(schema map[string]any) map[string]struct{} {
 	return set
 }
 
+var unsupportedAnthropicPattern = regexp.MustCompile(`\(\?[=!<]`)
+
+func anthropicPatternUnsupported(v any) bool {
+	pattern, ok := v.(string)
+	return ok && unsupportedAnthropicPattern.MatchString(pattern)
+}
+
 func sanitizeAnthropicSchema(v any) any {
 	switch node := v.(type) {
 	case map[string]any:
 		out := make(map[string]any, len(node))
 		for k, child := range node {
-			if k == "pattern" {
+			if k == "pattern" && anthropicPatternUnsupported(child) {
 				continue
 			}
 			out[k] = sanitizeAnthropicSchema(child)
